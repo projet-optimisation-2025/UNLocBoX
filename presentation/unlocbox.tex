@@ -1,0 +1,420 @@
+\documentclass[10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{hyperref}
+
+% Configuration des listings pour MATLAB
+\lstset{
+    language=Matlab,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray}
+}
+
+% Thème Beamer
+\usetheme{Madrid}
+\usecolortheme{whale}
+
+% Couleurs personnalisées
+\definecolor{epflred}{RGB}{142,0,0}
+\definecolor{epflblue}{RGB}{255, 255, 255}
+\setbeamercolor{structure}{fg=epflred}
+\setbeamercolor{title}{fg=epflblue}
+
+% Informations du document
+\title{UNLocBoX : Optimisation Convexe par Méthodes Proximales}
+\subtitle{Une boîte à outils MATLAB pour l'apprentissage automatique}
+\author{}
+\date{\today}
+\institute{Universit\'e de Yaounde I}
+
+\begin{document}
+
+% Page de titre
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Table des matières
+\begin{frame}{Sommaire}
+    \tableofcontents
+\end{frame}
+
+% Section 1: Introduction
+\section{Introduction à UNLocBoX}
+\begin{frame}{Objectif d'UNLocBoX}
+    \begin{block}{Qu'est-ce qu'UNLocBoX ?}
+        \textbf{UNLocBoX} (UNiversity of Lausannne toolBox) est une boîte à outils MATLAB dédiée à la résolution de problèmes d'optimisation convexe par méthodes de proximal splitting.
+    \end{block}
+    
+    \begin{itemize}
+        \item Résout efficacement des problèmes complexes où la fonction objective est une somme de termes simples
+        \item Implémente les méthodes proximales les plus récentes
+        \item Conçu pour les problèmes à grande échelle (\textit{big data})
+        \item Interface simple pour débutants et avancés
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Contexte Machine Learning}
+    \begin{block}{Pourquoi l'optimisation convexe en ML ?}
+        En apprentissage automatique, on cherche à ajuster un modèle $x$ qui minimise une fonction de coût :
+        \[
+        x^* = \arg\min_{x} f(x)
+        \]
+    \end{block}
+    
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Composantes de $f(x)$ :}
+            \begin{itemize}
+                \item Terme de fidélité aux données
+                \item Terme de régularisation
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Applications :}
+            \begin{itemize}
+                \item Régression (LASSO, Ridge)
+                \item SVM
+                \item Reconstruction signal/image
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% Section 2: Problématique mathématique
+\section{Problématique Mathématique}
+\begin{frame}{Formulation Générale des Problèmes}
+    \begin{block}{Problème d'optimisation convexe}
+        \[
+        \min_{x \in \mathbb{R}^N} \sum_{n=1}^{K} f_n(x)
+        \]
+    \end{block}
+    
+    \begin{exampleblock}{Exemple classique : LASSO}
+        \[
+        f(x) = \|Ax - y\|_2^2 + \lambda \|x\|_1
+        \]
+        \begin{itemize}
+            \item $\|Ax - y\|_2^2$ : différentiable (utilisation du gradient)
+            \item $\|x\|_1$ : non-différentiable (nécessite opérateur proximal)
+        \end{itemize}
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Limitation des Méthodes Classiques}
+    \begin{alertblock}{Problème avec la descente de gradient}
+        La descente de gradient classique \textbf{ne fonctionne pas} pour les fonctions non-différentiables.
+    \end{alertblock}
+    
+    \begin{block}{Solution : Méthodes de Proximal Splitting}
+        \begin{itemize}
+            \item Sépare les différents termes $f_k$ du problème
+            \item Traite chaque terme séparément
+            \item Alterne entre gradient et opérateurs proximaux
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+% Section 3: Concepts proximaux
+\section{Concepts Proximaux}
+\begin{frame}{Opérateur Proximal - Définition}
+    \begin{block}{Définition mathématique}
+        Pour une fonction convexe $f : \mathbb{R}^N \rightarrow (-\infty, +\infty]$, l'opérateur proximal est défini par :
+        \[
+        \text{prox}_{\gamma f}(x) := \arg\min_{y \in \mathbb{R}^N} \left\{ \frac{1}{2} \|x - y\|_2^2 + \gamma f(y) \right\}
+        \]
+    \end{block}
+    
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Rôle de $\gamma$ :}
+            \begin{itemize}
+                \item $\gamma$ petit : solution proche de $x$
+                \item $\gamma$ grand : forte réduction de $f$
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Interprétation :}
+            Compromis optimal entre :
+            \begin{itemize}
+                \item Rester proche de $x$
+                \item Minimiser $f(y)$
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Propriétés Fondamentales}
+    \begin{table}
+        \centering
+        \begin{tabular}{p{0.4\textwidth} p{0.5\textwidth}}
+            \toprule
+            \textbf{Propriété} & \textbf{Description} \\
+            \midrule
+            Existence \& Unicité & Solution unique pour tout $x \in \mathbb{R}^N$ \\
+            Point fixe & $x^*$ minimise $f \iff x^* = \text{prox}_{\gamma f}(x^*)$ \\
+            Décroissance & $f(\text{prox}_f(x)) \leq f(x)$ \\
+            Complexité & $O(N)$ pour beaucoup de fonctions \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    
+    \begin{exampleblock}{Exemples calculables}
+        \begin{itemize}
+            \item Norme L1 : Soft-thresholding
+            \item Norme L2 : Projection sur boule
+            \item Fonction TV : Algorithme itératif
+            \item Indicatrice C : Projection sur C
+        \end{itemize}
+    \end{exampleblock}
+\end{frame}
+
+% Section 4: Architecture UNLocBoX
+\section{Architecture UNLocBoX}
+\begin{frame}{Composants Principaux}
+    \begin{block}{1. Solveurs : Cœur de la toolbox}
+        \begin{columns}[T]
+            \begin{column}{0.48\textwidth}
+                \textbf{Solveurs spécifiques :}
+                \begin{itemize}
+                    \item Forward-Backward (FISTA)
+                    \item Douglas-Rachford
+                    \item ADMM, Chambolle-Pock
+                \end{itemize}
+            \end{column}
+            \begin{column}{0.48\textwidth}
+                \textbf{Solveurs généraux :}
+                \begin{itemize}
+                    \item Generalized Forward-Backward
+                    \item PPXA, SDMM
+                \end{itemize}
+            \end{column}
+        \end{columns}
+    \end{block}
+    
+    \begin{block}{Interface universelle}
+        \lstinline|sol = solvep(x0, {f1, f2, f3}, param);|
+        
+        Sélection automatique de l'algorithme optimal.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Opérateurs Proximaux Implémentés}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Normes pré-implémentées :}
+            \begin{itemize}
+                \item L1, L2
+                \item L12 (mixte)
+                \item TV (variation totale)
+                \item Nucléaire
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Projections :}
+            \begin{itemize}
+                \item Boule L2
+                \item Contraintes de boîte
+                \item Espaces affines
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    
+    \vspace{0.5cm}
+    \begin{block}{Avantage}
+        Construction rapide de problèmes complexes par combinaison de briques élémentaires.
+    \end{block}
+\end{frame}
+
+% Section 5: Solvers
+\section{Solveurs}
+\begin{frame}{Catégorisation des Solveurs}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Solveurs spécifiques}
+            \begin{itemize}
+                \item 2 fonctions seulement
+                \item Plus efficaces
+                \item Exemples :
+                \begin{itemize}
+                    \item Forward-Backward
+                    \item Douglas-Rachford
+                    \item ADMM
+                \end{itemize}
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Solveurs généraux}
+            \begin{itemize}
+                \item $K > 2$ fonctions
+                \item Plus flexibles
+                \item Exemples :
+                \begin{itemize}
+                    \item Generalized FB
+                    \item PPXA
+                    \item SDMM
+                \end{itemize}
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Fonction solvep() et Sélection Automatique}
+    \begin{block}{Interface universelle}
+        \lstinline|sol = solvep(x0, {f1, f2, f3}, param);|
+    \end{block}
+    
+    \begin{block}{Paramètres de contrôle}
+        \begin{table}
+            \centering
+            \begin{tabular}{p{0.3\textwidth} p{0.4\textwidth} p{0.2\textwidth}}
+                \toprule
+                \textbf{Paramètre} & \textbf{Description} & \textbf{Défaut} \\
+                \midrule
+                param.tol & Tolérance d'arrêt & 1e-5 \\
+                param.maxit & Itérations max & 200 \\
+                param.verbose & Affichage (0/1/2) & 1 \\
+                param.gamma & Pas de temps & Auto \\
+                \bottomrule
+            \end{tabular}
+        \end{table}
+    \end{block}
+\end{frame}
+
+% Section 6: Définition des fonctions
+\section{Définition des Fonctions}
+\begin{frame}{Structure des Fonctions}
+    \begin{block}{Champs d'une fonction}
+        Chaque fonction $f_k(x)$ est modélisée comme une structure avec :
+        \begin{itemize}
+            \item \lstinline|f.eval| : évalue $f(x)$
+            \item \lstinline|f.grad| : gradient (si différentiable)
+            \item \lstinline|f.prox| : opérateur proximal (si non-différentiable)
+            \item \lstinline|f.beta| : constante de Lipschitz
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Fonction Différentiable vs Non-Différentiable}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Fonction différentiable}
+            \lstinputlisting{code/differentiable.m}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Fonction non-différentiable}
+            \lstinputlisting{code/non-differentiable.m}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% Section 7: Exemple pratique
+\section{Exemple Pratique}
+\begin{frame}{Problème : Reconstruction d'Image}
+    \begin{block}{Scénario}
+        \begin{itemize}
+            \item Image bruitée avec pixels manquants
+            \item Positions des pixels manquants connues
+            \item Image composée de patches bien délimités
+            \item Bruit gaussien sur pixels connus
+        \end{itemize}
+    \end{block}
+    
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Formulation I (contrainte)}
+            \[
+            \min_x \|x\|_{TV} \ \text{s.c.} \ \|Ax - y\|_2 \leq \epsilon
+            \]
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Formulation II (pénalisation)}
+            \[
+            \min_x \|Ax - y\|_2^2 + \lambda \|x\|_{TV}
+            \]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Implémentation UNLocBoX}
+    \lstinputlisting{code/reconstruction.m}
+\end{frame}
+
+% Section 8: Utilisation avancée
+\section{Utilisation Avancée}
+\begin{frame}{Plugins et Paramètres Avancés}
+    \begin{block}{Plugins disponibles}
+        \begin{itemize}
+            \item \lstinline|param.do_sol| : visualisation solution
+            \item \lstinline|param.do_ts| : pas de temps adaptatif
+            \item \lstinline|param.do_obj| : suivi objectif
+        \end{itemize}
+    \end{block}
+    
+    \begin{exampleblock}{Exemple de plugin}
+        \lstinputlisting{code/plugin.m}
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Gestion des Contraintes}
+    \begin{block}{Utilisation des fonctions indicatrices}
+        Pour restreindre à un ensemble convexe $\mathcal{C}$ :
+        \[
+        i_{\mathcal{C}}(x) = \begin{cases}
+        0 & \text{si } x \in \mathcal{C} \\
+        +\infty & \text{sinon}
+        \end{cases}
+        \]
+    \end{block}
+    
+    \begin{block}{Implémentation}
+        \lstinputlisting{code/constraint.m}
+    \end{block}
+\end{frame}
+
+% Conclusion
+\section{Conclusion}
+\begin{frame}{Résumé et Avantages}
+    \begin{block}{Points clés}
+        \begin{itemize}
+            \item Toolbox MATLAB pour optimisation convexe
+            \item Méthodes proximales pour problèmes non-lisses
+            \item Interface simple avec sélection automatique
+            \item Efficace pour problèmes à grande échelle
+            \item Nombreux opérateurs proximaux implémentés
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{Pour en savoir plus}
+        \begin{itemize}
+            \item Documentation : \url{https://lts2.epfl.ch/unlocbox/}
+            \item Code source : \url{https://github.com/epfl-lts2/unlocbox}
+            \item Références : Combettes \& Pesquet (2011)
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}
+    \centering
+    \Huge\textbf{Merci pour votre attention !}
+    
+    \vspace{1cm}
+    \large Questions ?
+\end{frame}
+
+\end{document}

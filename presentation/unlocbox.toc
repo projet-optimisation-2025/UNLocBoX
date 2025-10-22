@@ -1,0 +1,10 @@
+\babel@toc {french}{}\relax 
+\beamer@sectionintoc {1}{Introduction à UNLocBoX}{3}{0}{1}
+\beamer@sectionintoc {2}{Problématique Mathématique}{5}{0}{2}
+\beamer@sectionintoc {3}{Concepts Proximaux}{7}{0}{3}
+\beamer@sectionintoc {4}{Architecture UNLocBoX}{9}{0}{4}
+\beamer@sectionintoc {5}{Solveurs}{11}{0}{5}
+\beamer@sectionintoc {6}{Définition des Fonctions}{13}{0}{6}
+\beamer@sectionintoc {7}{Exemple Pratique}{15}{0}{7}
+\beamer@sectionintoc {8}{Utilisation Avancée}{17}{0}{8}
+\beamer@sectionintoc {9}{Conclusion}{19}{0}{9}
